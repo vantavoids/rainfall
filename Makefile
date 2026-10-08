@@ -81,7 +81,7 @@ vm-gui: ## Same as vm, but with a window so you can see the login banner
 ssh: ## SSH into the VM as LEVEL (default level0)
 	@$(VM_RUNNING) || { echo "$(call ann,Red) Nothing to talk to yet. make vm first"; exit 1; }
 	@echo "$(call ann,Blue) Knocking as $(call get_color,Purple)$(LEVEL)$(call get_color,Off). make ssh LEVEL=levelXX to switch"
-	@$(SSH) $(LEVEL)@127.0.0.1
+	@TERM=xterm-256color $(SSH) $(LEVEL)@127.0.0.1
 
 vm-status: ## Tell whether the VM is running
 	@if $(VM_RUNNING); then \
