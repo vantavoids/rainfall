@@ -40,13 +40,21 @@ SSH_OPTS     := -p $(VM_SSH_PORT) \
                 -o StrictHostKeyChecking=accept-new \
                 -o LogLevel=ERROR
 SSH          := ssh $(SSH_OPTS)
+# scp wants -P (capital) for the port; everything else matches SSH_OPTS
+SCP_OPTS     := -P $(VM_SSH_PORT) \
+                -o UserKnownHostsFile=$(VM_KNOWN) \
+                -o StrictHostKeyChecking=accept-new \
+                -o LogLevel=ERROR
+
+# optional whitelist of level numbers to push; empty means whatever has a Ressources/ file
+PUSH         ?=
 
 get_color = $(if $(filter Purple,$(1)),$(shell tput setaf 5 2>/dev/null),$(if $(filter Red,$(1)),$(shell tput setaf 1 2>/dev/null),$(if $(filter Cyan,$(1)),$(shell tput setaf 6 2>/dev/null),$(if $(filter Blue,$(1)),$(shell tput setaf 4 2>/dev/null),$(if $(filter Yellow,$(1)),$(shell tput setaf 3 2>/dev/null),$(if $(filter Green,$(1)),$(shell tput setaf 2 2>/dev/null),$(shell tput sgr0 2>/dev/null)))))))
 ann = $(call get_color,$(1))[$(call get_color,Off)$(ANNOUNCER)$(call get_color,$(1))]$(call get_color,Off)
 
 VM_RUNNING    = [ -f $(VM_PID) ] && kill -0 $$(cat $(VM_PID)) 2>/dev/null
 
-.PHONY: all help vm vm-gui ssh vm-status vm-stop vm-destroy re _vm-store _vm-wait
+.PHONY: all help vm vm-gui ssh push vm-status vm-stop vm-destroy re _vm-store _vm-wait
 
 all: vm ## Boot the VM and wait for SSH (default)
 
@@ -54,7 +62,7 @@ help: ## Show this help
 	@echo "$(call ann,Cyan) $(call get_color,Purple)$(NAME)$(call get_color,Off) - available targets:"
 	@grep -hE '^[a-zA-Z][a-zA-Z_-]*:.*## ' $(MAKEFILE_LIST) | sort | \
 		awk 'BEGIN{FS=":.*## "}{printf "  $(call get_color,Green)%-12s$(call get_color,Off) %s\n", $$1, $$2}'
-	@echo "  knobs: LEVEL=levelXX VM_SSH_PORT=$(VM_SSH_PORT) VM_MEM=$(VM_MEM) VM_CPUS=$(VM_CPUS) VM_DIR=$(VM_DIR)"
+	@echo "  knobs: LEVEL=levelXX PUSH=\"1 2 4\" VM_SSH_PORT=$(VM_SSH_PORT) VM_MEM=$(VM_MEM) VM_CPUS=$(VM_CPUS) VM_DIR=$(VM_DIR)"
 
 vm: _vm-store $(VM_ISO) ## Boot the RainFall ISO headless, SSH forwarded to localhost:4242
 	@if $(VM_RUNNING); then \
@@ -82,6 +90,32 @@ ssh: ## SSH into the VM as LEVEL (default level0)
 	@$(VM_RUNNING) || { echo "$(call ann,Red) Nothing to talk to yet. make vm first"; exit 1; }
 	@echo "$(call ann,Blue) Knocking as $(call get_color,Purple)$(LEVEL)$(call get_color,Off). make ssh LEVEL=levelXX to switch"
 	@TERM=xterm-256color $(SSH) $(LEVEL)@127.0.0.1
+
+push: ## scp every level*/Ressources/* file into /tmp on the VM (auth: previous level's flag)
+	@$(VM_RUNNING) || { echo "$(call ann,Red) Nothing to talk to yet. make vm first"; exit 1; }
+	@command -v sshpass >/dev/null || { echo "$(call ann,Red) No sshpass. dnf install sshpass"; exit 1; }
+	@pushed=0; \
+	for src in level*/Ressources/*; do \
+		[ -f "$$src" ] || continue; \
+		dir=$${src%%/*}; n=$${dir#level}; base=$${src##*/}; \
+		if [ -n "$(PUSH)" ]; then \
+			case " $(PUSH) " in *" $$n "*) ;; *) continue;; esac; \
+		fi; \
+		prev=$$((n - 1)); \
+		dst=/tmp/l$${n}_$$base; \
+		if [ ! -f "level$$prev/flag" ]; then \
+			echo "$(call ann,Yellow) $$src: no level$$prev/flag to log in with, skipping"; continue; \
+		fi; \
+		echo "$(call ann,Blue) $$src $(call get_color,Purple)->$(call get_color,Off) level$$n@:$$dst"; \
+		sshpass -f level$$prev/flag scp $(SCP_OPTS) "$$src" level$$n@127.0.0.1:"$$dst" \
+			|| { echo "$(call ann,Red) $$src: scp refused. Wrong flag, or that level isn't beaten yet"; exit 1; }; \
+		pushed=$$((pushed + 1)); \
+	done; \
+	if [ "$$pushed" = 0 ]; then \
+		echo "$(call ann,Yellow) Nothing to push. No level*/Ressources/* files$(if $(PUSH), matching PUSH=\"$(PUSH)\")"; \
+	else \
+	echo "$(call ann,Green) $$pushed file(s) delivered. They're in /tmp waiting to misbehave :D"; \
+	fi
 
 vm-status: ## Tell whether the VM is running
 	@if $(VM_RUNNING); then \
