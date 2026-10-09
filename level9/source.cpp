@@ -1,44 +1,42 @@
-#include <cstdlib>
 #include <cstring>
+#include <unistd.h>
 
 class	N
 {
-	int	nb;
-	char	*some_str;
+	char	annotation[100];
+	int	number;
 
 public:
-	N(int val) : nb(val)
+	N(int n)
 	{
-		this->func = &N::operator+;
+		this->number = n;
 	}
 
-	int	operator+(N& other)
+	void	setAnnotation(char *str)
 	{
-		return this->nb + other.nb;
+		memcpy(this->annotation, str, strlen(str));
 	}
 
-	int	operator-(N& other)
+	virtual int	operator+(N &other)
 	{
-		return this->nb - other.nb;
+		return this->number + other.number;
 	}
 
-	void setAnnotatation(char *something)
+	virtual int	operator-(N &other)
 	{
-		memcpy(some_str, something, strlen(something));
+		return this->number - other.number;
 	}
-
-	int (N::*func)(N &);
 };
 
-int	main(int ac, char **av)
+int	main(int argc, char **argv)
 {
 	N	*a;
 	N	*b;
 
-	if (ac < 1)
-		exit(1);
+	if (argc < 2)
+		_exit(1);
 	a = new N(5);
 	b = new N(6);
-	a->setAnnotatation(av[1]);
-	return ((b->*(b->func))(*a));
+	a->setAnnotation(argv[1]);
+	return ((*b) + (*a));
 }
