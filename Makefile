@@ -3,6 +3,7 @@ ANNOUNCER    := Announcer
 
 ISO_NAME     := RainFall.iso
 ISO_URL      := https://cdn.intra.42.fr/isos/$(ISO_NAME)
+ISO_LOCAL    := /sgoinfre/goinfre/ISO/ProjectsIso/$(ISO_NAME)
 ISO_SIZE     := 380633088
 
 VM_STORE      = $(shell if [ -d "/goinfre/$(USER)" ] && [ -w "/goinfre/$(USER)" ]; \
@@ -167,13 +168,23 @@ _vm-wait:
 
 $(VM_ISO):
 	@mkdir -p $(VM_DIR)
-	@echo "$(call ann,Cyan) Pulling $(ISO_NAME), 361 MiB. This is the slow part, go stretch"
-	@curl -fL --progress-bar -o $@.part $(ISO_URL)
-	@if [ "$$(stat -c %s $@.part)" != "$(ISO_SIZE)" ]; then \
-		rm -f $@.part; \
-		echo "$(call ann,Red) Size mismatch. Something died in transit, or 42 changed the ISO. I'm not booting that"; \
-		exit 1; \
+	@if [ -r "$(ISO_LOCAL)" ] && [ "$$(stat -Lc %s $(ISO_LOCAL))" = "$(ISO_SIZE)" ]; then \
+		echo "$(call ann,Cyan) Found $(ISO_NAME) in sgoinfre. Linking it, cdrom is read-only so no copy needed"; \
+		ln -sf $(ISO_LOCAL) $@; \
+		echo "$(call ann,Green) Linked. Zero bytes against your quota, my favourite price"; \
+	else \
+		if [ -e "$(ISO_LOCAL)" ]; then \
+			echo "$(call ann,Yellow) sgoinfre copy is there but wrong size or unreadable. Downloading instead"; \
+		else \
+			echo "$(call ann,Cyan) No ISO in sgoinfre. Pulling $(ISO_NAME), 361 MiB. This is the slow part, go stretch"; \
+		fi; \
+		curl -fL --progress-bar -o $@.part $(ISO_URL); \
+		if [ "$$(stat -c %s $@.part)" != "$(ISO_SIZE)" ]; then \
+			rm -f $@.part; \
+			echo "$(call ann,Red) Size mismatch. Something died in transit, or 42 changed the ISO. I'm not booting that"; \
+			exit 1; \
+		fi; \
+		mv $@.part $@; \
+		echo "$(call ann,Green) Down. No checksum published, so the byte count will have to do"; \
 	fi
-	@mv $@.part $@
-	@echo "$(call ann,Green) Down. No checksum published, so the byte count will have to do"
 
