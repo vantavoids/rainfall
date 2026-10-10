@@ -92,28 +92,33 @@ ssh: ## SSH into the VM as LEVEL (default level0)
 	@echo "$(call ann,Blue) Knocking as $(call get_color,Purple)$(LEVEL)$(call get_color,Off). make ssh LEVEL=levelXX to switch"
 	@TERM=xterm-256color $(SSH) $(LEVEL)@127.0.0.1
 
-push: ## scp every level*/Ressources/* file into /tmp on the VM (auth: previous level's flag)
+push: ## scp every {level,bonus}*/Ressources/* file into /tmp on the VM (auth: previous level's flag)
 	@$(VM_RUNNING) || { echo "$(call ann,Red) Nothing to talk to yet. make vm first"; exit 1; }
 	@command -v sshpass >/dev/null || { echo "$(call ann,Red) No sshpass. dnf install sshpass"; exit 1; }
 	@pushed=0; \
-	for src in level*/Ressources/*; do \
+	for src in level*/Ressources/* bonus*/Ressources/*; do \
 		[ -f "$$src" ] || continue; \
-		dir=$${src%%/*}; n=$${dir#level}; base=$${src##*/}; \
+		dir=$${src%%/*}; base=$${src##*/}; \
+		case "$$dir" in \
+			level*) n=$${dir#level}; user=level$${n}; tag=l$${n}; prev=level$$((n - 1));; \
+			bonus*) n=$${dir#bonus}; user=bonus$${n}; tag=b$${n}; \
+				if [ "$$n" -eq 0 ]; then prev=level9; else prev=bonus$$((n - 1)); fi;; \
+			*) continue;; \
+		esac; \
 		if [ -n "$(PUSH)" ]; then \
 			case " $(PUSH) " in *" $$n "*) ;; *) continue;; esac; \
 		fi; \
-		prev=$$((n - 1)); \
-		dst=/tmp/l$${n}_$$base; \
-		if [ ! -f "level$$prev/flag" ]; then \
-			echo "$(call ann,Yellow) $$src: no level$$prev/flag to log in with, skipping"; continue; \
+		dst=/tmp/$${tag}_$$base; \
+		if [ ! -f "$$prev/flag" ]; then \
+			echo "$(call ann,Yellow) $$src: no $$prev/flag to log in with, skipping"; continue; \
 		fi; \
-		echo "$(call ann,Blue) $$src $(call get_color,Purple)->$(call get_color,Off) level$$n@:$$dst"; \
-		sshpass -f level$$prev/flag scp $(SCP_OPTS) "$$src" level$$n@127.0.0.1:"$$dst" \
+		echo "$(call ann,Blue) $$src $(call get_color,Purple)->$(call get_color,Off) $$user@:$$dst"; \
+		sshpass -f $$prev/flag scp $(SCP_OPTS) "$$src" $$user@127.0.0.1:"$$dst" \
 			|| { echo "$(call ann,Red) $$src: scp refused. Wrong flag, or that level isn't beaten yet"; exit 1; }; \
 		pushed=$$((pushed + 1)); \
 	done; \
 	if [ "$$pushed" = 0 ]; then \
-		echo "$(call ann,Yellow) Nothing to push. No level*/Ressources/* files$(if $(PUSH), matching PUSH=\"$(PUSH)\")"; \
+		echo "$(call ann,Yellow) Nothing to push. No {level,bonus}*/Ressources/* files$(if $(PUSH), matching PUSH=\"$(PUSH)\")"; \
 	else \
 	echo "$(call ann,Green) $$pushed file(s) delivered. They're in /tmp waiting to misbehave :D"; \
 	fi
