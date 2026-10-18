@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| login | `bonus0` / `c542e581c5ba5162a85f767996e3247ed619ef6c6f7b76a59435545dc6259f8a` (level9's flag) |
+| login | `bonus0` / `f3f0004b6f364cb5a4147e9ef827fa922a4861408845c26b6971ad770d906728` (level9's flag) |
 | next pass (bonus1) | `cd1f77a585965341c37a1774a1d1686326e1fc53aaa5459c840409d4d06523c9` |
 
 First bonus, setuid bonus1. It asks for two things, one at a time:
