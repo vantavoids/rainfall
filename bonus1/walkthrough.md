@@ -42,6 +42,9 @@ n = -1073741813   ->   n = 0xC000000B
 `atoi("-1073741813")` gives exactly that. Signed it's negative, so `<= 9` holds; as the
 `memcpy` size it wraps to 44.
 
+`-1073741813` is not a number I reached through wisdom. I wanted `n*4` to land on 44, asked a
+calculator, and that is what fell out. If it looks cursed, that is because it is, and it works.
+
 ## the payload
 
 44 bytes: 40 of filler, then the 4 bytes that overwrite `n`. Set those to `0x574f4c46`
