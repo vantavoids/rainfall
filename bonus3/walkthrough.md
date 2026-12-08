@@ -41,3 +41,7 @@ cat /home/user/end/.pass
 
 That's end's flag, and `end` is the finish line: its `end` "binary" is just a
 `Congratulations` message, no further user. `Ressources/exploit.sh` is the one-liner.
+
+After nine overflows and three bonuses, the final boss is a pair of empty double quotes. Of
+course it is. Some scars really don't heal. No smash, no shellcode, you hand it nothing and it
+folds. I looked for the catch far longer than I'll admit. There is no catch. Type nothing. Win.
