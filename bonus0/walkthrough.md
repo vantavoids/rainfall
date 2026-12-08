@@ -25,7 +25,8 @@ bonus0@RainFall:~$ printf 'HELLO\nWORLD\n' | ./bonus0     # one write -> broken
 bonus0@RainFall:~$
 ```
 
-So any exploit has to feed the two reads as separate chunks (a `sleep` between them does it).
+So any exploit has to feed the two reads as separate chunks (a `sleep` between them does it). The
+first time, I was certain the binary was broken. The binary was fine. I was the broken part.
 
 Three functions (see `source`). `p(dst, prompt)` is the reader:
 
