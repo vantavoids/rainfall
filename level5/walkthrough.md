@@ -52,6 +52,10 @@ so the two target addresses go in as args 4 and 5:
 8 bytes of addresses + 2044 = 2052 for the first `%hn` (writes `0x0804` high), then + 31904 =
 33956 for the second (writes `0x84a4` low). Together: `0x080484a4`.
 
+Both counts have to add up to the exact byte. Off by one and `printf` scribbles the wrong pointer
+into the GOT, the binary dies, and you get to recount 33956 characters by hand like it's 1987.
+Ask me how many times.
+
 ```bash
 level5@RainFall:~$ (python /tmp/l5_exploit.py; cat) | ./level5
 id
