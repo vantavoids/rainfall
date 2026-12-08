@@ -64,4 +64,6 @@ level7@RainFall:~$ sh /tmp/l7_exploit.sh
  - 1791403192
 ```
 
-The `- <number>` tail is just the `time(0)` from `m`'s `"%s - %d"`. The hash is the pass.
+The `- <number>` tail is just the `time(0)` from `m`'s `"%s - %d"`; the hash is the pass. I know
+that number is sitting RIGHT THERE looking like the second half of something. It isn't. I typed it
+into the login prompt anyway. Don't be me.
